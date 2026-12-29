@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mac 触控板</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #0d1119; color: #e5e7eb;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      overflow: hidden; touch-action: none;
+    }
+    .wrap {
+      display: flex; flex-direction: column; width: 100%; height: 100%;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      gap: clamp(6px, 1.5vmin, 12px);
+    }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: clamp(11px, 2.2vmin, 14px); color: #9ca3af; flex-shrink: 0;
+    }
+    .bar-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+    .dot.warn { background: #f59e0b; }
+    .bar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .sens { width: clamp(64px, 14vw, 120px); accent-color: #38bdf8; }
+    .pad {
+      flex: 1; position: relative; border-radius: clamp(12px, 2.5vmin, 18px);
+      background:
+        radial-gradient(circle at 1px 1px, rgba(255,255,255,0.06) 1px, transparent 0) 0 0 / 22px 22px,
+        #131926;
+      border: 1px solid #243044;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none; overflow: hidden;
+    }
+    .pad-hint {
+      pointer-events: none; text-align: center; color: #4b5563;
+      font-size: clamp(11px, 2.2vmin, 14px); line-height: 1.75; padding: 0 12px;
+    }
+    .pad-hint b { color: #6b7280; font-weight: 600; }
+    .toast {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.95);
+      padding: 8px 16px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid #38bdf8;
+      color: #f8fafc; font-size: clamp(13px, 2.6vmin, 16px); font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .btns {
+      display: flex; gap: clamp(6px, 1.5vmin, 12px);
+      height: clamp(38px, 8.5vmin, 52px); flex-shrink: 0;
+    }
+    .mbtn {
+      flex: 1; border: 1px solid #243044; border-radius: clamp(9px, 2vmin, 13px);
+      background: #171f2e; color: #d1d5db;
+      font-size: clamp(12px, 2.3vmin, 15px); font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none;
+    }
+    .mbtn:active, .mbtn.held { background: #1d4ed8; border-color: #60a5fa; color: #ffffff; }
+    .ipad-tip {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; border-radius: 9px; flex-shrink: 0;
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a; font-size: clamp(11px, 2vmin, 13px); line-height: 1.4;
+    }
+    .ipad-tip.show { display: flex; }
+    .ipad-tip-close {
+      flex-shrink: 0; border: 1px solid rgba(253, 230, 138, 0.4);
+      background: transparent; color: #fde68a; border-radius: 6px;
+      padding: 2px 8px; font-size: 11px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bar">
+      <div class="bar-left">
+        <span id="dot" class="dot"></span>
+        <span id="status">Mac 触控板 · 就绪</span>
+      </div>
+      <div class="bar-right">
+        <span>灵敏度</span>
+        <input id="sens" class="sens" type="range" min="0.8" max="3.5" step="0.1" value="1.8" />
+      </div>
+    </div>
+
+    <div id="ipadTip" class="ipad-tip">
+      <span>iPad 提示：如需使用四指手势，请先在「设置 → 多任务与手势」关闭四指和五指手势</span>
+      <button id="ipadTipClose" class="ipad-tip-close" type="button">知道了</button>
+    </div>
+
+    <div id="pad" class="pad">
+      <div class="pad-hint">
+        <b>单指</b> 移动 / 轻点左键 / 双击 · <b>双指</b> 滚动 / 轻点右键<br />
+        <b>三指</b> 上滑调度中心 / 下滑应用窗口 / 左右切桌面<br />
+        <b>四指</b> 张开显示桌面 / 捏合聚焦搜索
+      </div>
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <div class="btns">
+      <div id="leftBtn" class="mbtn" role="button">左键</div>
+      <div id="dragBtn" class="mbtn" role="button">按住拖选</div>
+      <div id="rightBtn" class="mbtn" role="button">右键</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var pad = document.getElementById('pad');
+      var sensEl = document.getElementById('sens');
+      var dot = document.getElementById('dot');
+      var statusEl = document.getElementById('status');
+      var toastEl = document.getElementById('toast');
+      var leftBtn = document.getElementById('leftBtn');
+      var dragBtn = document.getElementById('dragBtn');
+      var rightBtn = document.getElementById('rightBtn');
+
+      var accDx = 0, accDy = 0, accOp = null, flushTimer = null;
+      var startTime = 0, maxFingers = 0, totalMove = 0;
+      var lastX = 0, lastY = 0, lastTapTime = 0;
+      var multiStartX = 0, multiStartY = 0, multiStartSpread = 0, gestureFired = false;
+      var leftHeld = false, dragLocked = false, toastTimer = null;
+
+      function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.className = 'toast show';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.className = 'toast'; }, 650);
+      }
+
+      function send(op, dx, dy) {
+        fetch('/api/trackpad', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ op: op, dx: dx || 0, dy: dy || 0 })
+        }).catch(function () {});
+      }
+
+      function flush() {
+        flushTimer = null;
+        if (accOp && (Math.abs(accDx) > 0.2 || Math.abs(accDy) > 0.2)) {
+          send(accOp, accDx, accDy);
+        }
+        accDx = 0; accDy = 0; accOp = null;
+      }
+
+      function queueDelta(op, dx, dy) {
+        if (accOp && accOp !== op) flush();
+        accOp = op;
+        accDx += dx;
+        accDy += dy;
+        if (!flushTimer) {
+          flushTimer = setTimeout(flush, 16);
+        }
+      }
+
+      function avgPoint(touches) {
+        var x = 0, y = 0;
+        for (var i = 0; i < touches.length; i++) {
+          x += touches[i].clientX;
+          y += touches[i].clientY;
+        }
+        return { x: x / touches.length, y: y / touches.length };
+      }
+
+      function fingerSpread(touches) {
+        var c = avgPoint(touches);
+        var sum = 0;
+        for (var i = 0; i < touches.length; i++) {
+          var dx = touches[i].clientX - c.x;
+          var dy = touches[i].clientY - c.y;
+          sum += Math.sqrt(dx * dx + dy * dy);
+        }
+        return sum / touches.length;
+      }
+
+      document.addEventListener('touchmove', function (e) {
+        if (e.target !== sensEl) e.preventDefault();
+      }, { passive: false });
+
+      pad.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        var t = e.targetTouches;
+        var n = t.length;
+        if (n === 1) {
+          startTime = Date.now();
+          totalMove = 0;
+          maxFingers = 1;
+          gestureFired = false;
+        } else if (n > maxFingers) {
+          maxFingers = n;
+        }
+        var p = avgPoint(t);
+        lastX = p.x; lastY = p.y;
+        if (n >= 3) {
+          multiStartX = p.x;
+          multiStartY = p.y;
+          multiStartSpread = fingerSpread(t);
+          gestureFired = false;
+        }
+      }, { passive: false });
+
+      pad.addEventListener('touchmove', function (e) {
+        e.preventDefault();
+        var t = e.targetTouches;
+        var n = t.length;
+        if (n === 0) return;
+        if (n > maxFingers) maxFingers = n;
+        var p = avgPoint(t);
+        var dx = p.x - lastX;
+        var dy = p.y - lastY;
+        lastX = p.x; lastY = p.y;
+        totalMove += Math.abs(dx) + Math.abs(dy);
+
+        // 4-finger pinch/spread or swipe
+        if (n >= 4 && !gestureFired) {
+          var spreadDelta = fingerSpread(t) - multiStartSpread;
+          if (spreadDelta > 24) {
+            gestureFired = true;
+            send('show_desktop');
+            showToast('显示桌面');
+            return;
+          }
+          if (spreadDelta < -24) {
+            gestureFired = true;
+            send('spotlight');
+            showToast('聚焦搜索');
+            return;
+          }
+        }
+
+        // 3-finger (or 4-finger) directional swipe
+        if (n >= 3 && !gestureFired) {
+          var mdx = p.x - multiStartX;
+          var mdy = p.y - multiStartY;
+          if (Math.abs(mdx) > 42 || Math.abs(mdy) > 36) {
+            gestureFired = true;
+            if (Math.abs(mdy) > Math.abs(mdx)) {
+              if (mdy < 0) {
+                send('mission_control');
+                showToast('调度中心');
+              } else {
+                send('app_expose');
+                showToast('应用窗口');
+              }
+            } else {
+              // Natural direction: swipe left -> next desktop (right), swipe right -> previous desktop (left)
+              if (mdx < 0) {
+                send('space_right');
+                showToast('右侧桌面 →');
+              } else {
+                send('space_left');
+                showToast('← 左侧桌面');
+              }
+            }
+          }
+          return;
+        }
+
+        var s = parseFloat(sensEl.value) || 1.8;
+        if (leftHeld || dragLocked || n === 1) {
+          var speed = Math.sqrt(dx * dx + dy * dy);
+          var gain = s * (1 + Math.min(speed / 18, 1.4));
+          queueDelta((leftHeld || dragLocked) ? 'drag' : 'move', dx * gain, dy * gain);
+        } else if (n === 2) {
+          if (totalMove > 10) {
+            queueDelta('scroll', dx * 2.2, dy * 2.2);
+          }
+        }
+      }, { passive: false });
+
+      pad.addEventListener('touchend', function (e) {
+        e.preventDefault();
+        flush();
+        var t = e.targetTouches;
+        if (t.length > 0) {
+          var p = avgPoint(t);
+          lastX = p.x; lastY = p.y;
+          return;
+        }
+        var dt = Date.now() - startTime;
+        if (!gestureFired) {
+          if (dragLocked && totalMove < 16 && dt < 260) {
+            setDragLock(false);
+          } else if (!leftHeld && !dragLocked && totalMove < 16 && dt < 300) {
+            if (maxFingers === 2) {
+              send('rclick');
+            } else if (maxFingers === 1) {
+              var now = Date.now();
+              if (now - lastTapTime < 280) {
+                send('dblclick');
+                lastTapTime = 0;
+              } else {
+                send('click');
+                lastTapTime = now;
+              }
+            }
+          }
+        }
+        maxFingers = 0;
+        totalMove = 0;
+        gestureFired = false;
+      }, { passive: false });
+
+      function setDragLock(on) {
+        dragLocked = !!on;
+        if (dragLocked) {
+          dragBtn.className = 'mbtn held';
+          dragBtn.textContent = '拖选中（点松开）';
+          send('left_down');
+        } else {
+          flush();
+          dragBtn.className = 'mbtn';
+          dragBtn.textContent = '按住拖选';
+          send('left_up');
+        }
+      }
+
+      dragBtn.addEventListener('touchstart', function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+      dragBtn.addEventListener('touchend', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        setDragLock(!dragLocked);
+      }, { passive: false });
+
+      leftBtn.addEventListener('touchstart', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (!leftHeld) { leftHeld = true; leftBtn.className = 'mbtn held'; send('left_down'); }
+      }, { passive: false });
+      leftBtn.addEventListener('touchmove', function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+      function releaseLeft(e) {
+        e.preventDefault(); e.stopPropagation();
+        if (e.targetTouches && e.targetTouches.length > 0) return;
+        if (!leftHeld) return;
+        flush(); leftHeld = false; leftBtn.className = 'mbtn'; send('left_up');
+      }
+      leftBtn.addEventListener('touchend', releaseLeft, { passive: false });
+      leftBtn.addEventListener('touchcancel', releaseLeft, { passive: false });
+
+      rightBtn.addEventListener('touchstart', function (e) { e.preventDefault(); e.stopPropagation(); rightBtn.className = 'mbtn held'; }, { passive: false });
+      rightBtn.addEventListener('touchmove', function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+      rightBtn.addEventListener('touchend', function (e) { e.preventDefault(); e.stopPropagation(); rightBtn.className = 'mbtn'; send('rclick'); }, { passive: false });
+      rightBtn.addEventListener('touchcancel', function () { rightBtn.className = 'mbtn'; }, { passive: false });
+
+      fetch('/api/trackpad/status')
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.trusted) {
+            dot.className = 'dot';
+            statusEl.textContent = 'Mac 触控板 · 已就绪';
+          } else {
+            dot.className = 'dot warn';
+            statusEl.textContent = '需在「设备控制」中授权 Python.app';
+          }
+        }).catch(function () {});
+
+      // Detect iPad (including iPadOS 13+ desktop-class Safari UA)
+      var isIPad = /iPad/i.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+      var ipadTip = document.getElementById('ipadTip');
+      var ipadTipClose = document.getElementById('ipadTipClose');
+      var tipDismissed = false;
+      try { tipDismissed = localStorage.getItem('trackpad_ipad_tip_dismissed') === '1'; } catch (e) {}
+      if (isIPad && !tipDismissed && ipadTip) {
+        ipadTip.className = 'ipad-tip show';
+      }
+      if (ipadTipClose) {
+        ipadTipClose.addEventListener('click', function () {
+          ipadTip.className = 'ipad-tip';
+          try { localStorage.setItem('trackpad_ipad_tip_dismissed', '1'); } catch (e) {}
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

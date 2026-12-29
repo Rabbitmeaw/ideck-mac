@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AI 审批台" />
+  <title>AI 审批台</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #0b0e14; color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: flex; flex-direction: column; height: 100%;
+      padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom) 14px;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 40px; flex-shrink: 0; border-bottom: 1px solid #1f2633;
+      font-size: 13px; color: #9ca3af;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .dot.off { background: #ef4444; box-shadow: none; }
+    .title { color: #f9fafb; font-weight: 600; font-size: 14px; }
+    .badge {
+      padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: #1f2937; color: #9ca3af;
+    }
+    .badge.active { background: #f59e0b; color: #111827; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .clock { font-variant-numeric: tabular-nums; color: #e5e7eb; font-weight: 600; }
+    .mini-btn {
+      border: 1px solid #374151; background: #161c28; color: #d1d5db;
+      border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+    }
+    .mini-btn:active { opacity: 0.7; }
+
+    .main {
+      flex: 1; display: flex; gap: 12px; padding: 10px 0; min-height: 0;
+    }
+    .card {
+      flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+      background: #141923; border: 1px solid #242c3c; border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .card.urgent { border-color: #f59e0b; box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35); }
+
+    .meta {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px; flex-shrink: 0;
+    }
+    .meta-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .tag {
+      padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .tag.antigravity { background: #1d4ed8; color: #eff6ff; }
+    .tag.codex { background: #0f766e; color: #f0fdfa; }
+    .tool { font-size: 13px; color: #93c5fd; font-weight: 600; white-space: nowrap; }
+    .cwd { font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .summary {
+      font-size: 15px; font-weight: 600; color: #f9fafb; margin-bottom: 8px;
+      flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .codebox {
+      flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      background: #0b0f17; border: 1px solid #1f2937; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px; line-height: 1.45; color: #e2e8f0;
+      white-space: pre-wrap; word-break: break-all;
+    }
+    .actions {
+      display: flex; gap: 10px; flex-shrink: 0;
+    }
+    .btn {
+      flex: 1; height: 46px; border: 0; border-radius: 11px;
+      font-size: 15px; font-weight: 700; cursor: pointer; color: #ffffff;
+    }
+    .btn:active { transform: scale(0.98); opacity: 0.85; }
+    .btn-allow { background: #16a34a; flex: 1.25; }
+    .btn-always { background: #0284c7; flex: 1.15; font-size: 13px; }
+    .btn-deny { background: #dc2626; flex: 1.0; }
+    .btn-ask { background: #374151; color: #e5e7eb; flex: 0.85; font-size: 13px; }
+
+    .side {
+      width: 210px; flex-shrink: 0; display: flex; flex-direction: column;
+      background: #111620; border: 1px solid #1f2633; border-radius: 14px;
+      padding: 10px; min-height: 0;
+    }
+    .side-title { font-size: 12px; color: #9ca3af; font-weight: 600; margin-bottom: 8px; flex-shrink: 0; }
+    .list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 6px; }
+    .list-item {
+      padding: 8px 9px; border-radius: 9px; background: #171e2b; border: 1px solid #232c3d;
+      font-size: 12px; cursor: pointer;
+    }
+    .list-item.selected { border-color: #60a5fa; background: #1b2638; }
+    .list-item-top { display: flex; justify-content: space-between; color: #9ca3af; margin-bottom: 3px; font-size: 11px; }
+    .list-item-txt { color: #e5e7eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .idle {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #9ca3af; text-align: center; gap: 8px;
+    }
+    .idle-icon { font-size: 34px; color: #22c55e; }
+    .idle-title { font-size: 17px; color: #f3f4f6; font-weight: 600; }
+    .idle-sub { font-size: 12px; color: #6b7280; }
+
+    .pill-allow { color: #4ade80; font-weight: 600; }
+    .pill-deny { color: #f87171; font-weight: 600; }
+    .pill-ask { color: #9ca3af; font-weight: 600; }
+
+    @media (max-width: 520px) {
+      .side { display: none; }
+    }
+    body.embed { background: transparent; }
+    body.embed .app { padding: clamp(4px, 1vmin, 10px) clamp(6px, 1.5vmin, 14px); }
+    body.embed .topbar { height: clamp(28px, 5vmin, 38px); font-size: clamp(11px, 2vmin, 13px); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    body.embed .title { font-size: clamp(12px, 2.2vmin, 15px); }
+    body.embed .badge { font-size: clamp(10px, 1.8vmin, 12px); padding: 1px 7px; }
+    body.embed .clock { display: none; }
+    body.embed .mini-btn { padding: 2px 8px; font-size: clamp(10px, 1.8vmin, 12px); }
+    body.embed .main { padding: 6px 0 2px 0; }
+    body.embed .side { display: none; }
+    body.embed .card { padding: clamp(8px, 1.8vmin, 14px); border-radius: 12px; background: rgba(20, 25, 35, 0.72); border-color: rgba(255,255,255,0.08); }
+    body.embed .card.urgent { border-color: #f59e0b; background: rgba(30, 25, 18, 0.92); }
+    body.embed .meta { margin-bottom: 5px; }
+    body.embed .summary { font-size: clamp(12px, 2.3vmin, 15px); margin-bottom: 5px; }
+    body.embed .codebox { font-size: clamp(11px, 2vmin, 14px); padding: clamp(6px, 1.4vmin, 10px) clamp(8px, 1.6vmin, 12px); margin-bottom: 8px; line-height: 1.4; }
+    body.embed .btn { height: clamp(32px, 6.5vmin, 44px); font-size: clamp(12px, 2.1vmin, 14px); border-radius: 9px; }
+    body.embed .idle-icon { font-size: clamp(22px, 4.5vmin, 32px); }
+    body.embed .idle-title { font-size: clamp(13px, 2.5vmin, 17px); }
+    body.embed .idle-sub { font-size: clamp(11px, 2vmin, 13px); }
+    @media (max-width: 440px) {
+      body.embed .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      body.embed .btn { height: 38px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <script>if (location.search.indexOf('embed=1') !== -1) document.body.className = 'embed';</script>
+  <div class="app">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span id="dot" class="dot"></span>
+        <span class="title">AI 审批台</span>
+        <span id="badge" class="badge">0 待审批</span>
+      </div>
+      <div class="topbar-right">
+        <button class="mini-btn" id="testBtn" type="button">发测试</button>
+        <span id="clock" class="clock">--:--:--</span>
+      </div>
+    </div>
+
+    <div class="main">
+      <div id="mainCard" class="card">
+        <div class="idle">
+          <div class="idle-icon">✓</div>
+          <div class="idle-title">全部已批阅</div>
+          <div class="idle-sub">Antigravity / Codex 需要授权时会自动弹出在这里</div>
+        </div>
+      </div>
+
+      <div class="side">
+        <div id="sideTitle" class="side-title">最近记录</div>
+        <div id="sideList" class="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var selectedId = null;
+      var lastPendingCount = 0;
+      var dot = document.getElementById('dot');
+      var badge = document.getElementById('badge');
+      var clock = document.getElementById('clock');
+      var mainCard = document.getElementById('mainCard');
+      var sideTitle = document.getElementById('sideTitle');
+      var sideList = document.getElementById('sideList');
+      var testBtn = document.getElementById('testBtn');
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function decide(id, decision) {
+        fetch('/api/decide', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: id, decision: decision })
+        }).then(function () {
+          if (selectedId === id) selectedId = null;
+          poll();
+        }).catch(function () {});
+      }
+
+      window.__decide = decide;
+      window.__select = function (id) {
+        selectedId = id;
+        poll();
+      };
+
+      testBtn.addEventListener('click', function () {
+        fetch('/api/test', { method: 'POST' }).then(function () { poll(); });
+      });
+
+      function render(data) {
+        dot.className = 'dot';
+        clock.textContent = (data.dateText ? data.dateText + ' ' : '') + (data.serverTime || '');
+
+        var pending = data.pending || [];
+        var history = data.history || [];
+
+        badge.textContent = pending.length + ' 待审批';
+        badge.className = pending.length > 0 ? 'badge active' : 'badge';
+
+        if (pending.length > 0) {
+          var current = null;
+          for (var i = 0; i < pending.length; i++) {
+            if (pending[i].id === selectedId) { current = pending[i]; break; }
+          }
+          if (!current) {
+            current = pending[0];
+            selectedId = current.id;
+          }
+
+          mainCard.className = 'card urgent';
+          mainCard.innerHTML =
+            '<div class="meta">' +
+              '<div class="meta-left">' +
+                '<span class="tag ' + esc(current.source) + '">' + (current.source === 'antigravity' ? 'Antigravity' : 'Codex') + '</span>' +
+                '<span class="tool">' + esc(current.tool) + '</span>' +
+                (current.cwd ? '<span class="cwd">· ' + esc(current.cwd) + '</span>' : '') +
+              '</div>' +
+              '<span class="cwd">' + esc(current.createdAt) + '</span>' +
+            '</div>' +
+            '<div class="summary">' + esc(current.summary) + '</div>' +
+            '<div class="codebox">' + esc(current.detail) + '</div>' +
+            '<div class="actions">' +
+              '<button class="btn btn-allow" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'allow\')">允许</button>' +
+              '<button class="btn btn-always" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'always\')">始终放行</button>' +
+              '<button class="btn btn-deny" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'deny\')">拒绝</button>' +
+              '<button class="btn btn-ask" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'ask\')">转电脑</button>' +
+            '</div>';
+
+          sideTitle.textContent = '待审批队列 (' + pending.length + ')';
+          var qHtml = '';
+          for (var j = 0; j < pending.length; j++) {
+            var p = pending[j];
+            qHtml +=
+              '<div class="list-item' + (p.id === current.id ? ' selected' : '') + '" onclick="__select(\'' + esc(p.id) + '\')">' +
+                '<div class="list-item-top"><span>' + (p.source === 'antigravity' ? 'AGY' : 'Codex') + ' · ' + esc(p.tool) + '</span><span>' + esc(p.createdAt) + '</span></div>' +
+                '<div class="list-item-txt">' + esc(p.summary) + '</div>' +
+              '</div>';
+          }
+          sideList.innerHTML = qHtml;
+        } else {
+          selectedId = null;
+          mainCard.className = 'card';
+          mainCard.innerHTML =
+            '<div class="idle">' +
+              '<div class="idle-icon">✓</div>' +
+              '<div class="idle-title">全部已批阅</div>' +
+              '<div class="idle-sub">Antigravity / Codex 需要授权时会自动弹出在这里</div>' +
+            '</div>';
+
+          sideTitle.textContent = '最近记录 (' + history.length + ')';
+          if (history.length === 0) {
+            sideList.innerHTML = '<div class="list-item"><div class="list-item-txt" style="color:#6b7280">暂无记录</div></div>';
+          } else {
+            var hHtml = '';
+            for (var k = 0; k < history.length; k++) {
+              var h = history[k];
+              var decLabel = h.decision === 'allow' ? '<span class="pill-allow">已允许</span>' : (h.decision === 'deny' ? '<span class="pill-deny">已拒绝</span>' : '<span class="pill-ask">转电脑</span>');
+              hHtml +=
+                '<div class="list-item">' +
+                  '<div class="list-item-top"><span>' + (h.source === 'antigravity' ? 'AGY' : 'Codex') + ' · ' + decLabel + '</span><span>' + esc(h.resolvedAt || '') + '</span></div>' +
+                  '<div class="list-item-txt">' + esc(h.summary) + '</div>' +
+                '</div>';
+            }
+            sideList.innerHTML = hHtml;
+          }
+        }
+
+        lastPendingCount = pending.length;
+      }
+
+      function poll() {
+        fetch('/api/state', { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(render)
+          .catch(function () {
+            dot.className = 'dot off';
+          });
+      }
+
+      poll();
+      setInterval(poll, 1000);
+    })();
+  </script>
+</body>
+</html>

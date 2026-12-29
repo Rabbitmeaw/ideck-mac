@@ -1,0 +1,12 @@
+# Local TLS certs exported from PhoneBox (never commit)
+cert.pem
+key.pem
+
+# Local user state & logs
+allowlist.json
+*.log
+
+# OS / Python
+.DS_Store
+__pycache__/
+*.pyc
