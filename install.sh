@@ -1,34 +1,43 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
+SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+RUNTIME_DIR="$HOME/Library/Application Support/ideck-mac"
+LOG_DIR="$HOME/Library/Logs"
 PLIST="$HOME/Library/LaunchAgents/local.ai.approval.deck.plist"
 PHONEBOX_PFX="$HOME/Library/Application Support/PhoneBox/lan-cert.pfx"
 HTTP_PORT="${APPROVAL_DECK_PORT:-8768}"
 HTTPS_PORT="${APPROVAL_DECK_HTTPS_PORT:-8769}"
 
 # Dynamically locate Xcode CommandLineTools Python.app binary so macOS Accessibility grant matches Python.app
-PY_BIN="$(find /Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions -maxdepth 5 -path "*/Python.app/Contents/MacOS/Python" -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+PY_BIN="$(find /Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions -maxdepth 8 -path "*/Python.app/Contents/MacOS/Python" -type f 2>/dev/null | sort -V | tail -n 1 || true)"
 if [ -z "$PY_BIN" ] || [ ! -x "$PY_BIN" ]; then
   PY_BIN="$(command -v python3)"
 fi
 
 echo "==> Installing ideck-mac (AI Approval Deck + Mac Trackpad)"
-echo "    Project dir : $DIR"
+echo "    Source dir  : $SRC_DIR"
+echo "    Runtime dir : $RUNTIME_DIR (avoids macOS Desktop/Documents TCC restrictions)"
 echo "    Python bin  : $PY_BIN"
 
-# 1. Reuse PhoneBox LAN TLS certificate if available so Custom HTML embeds over HTTPS cleanly
+# 1. Copy runtime files into ~/Library/Application Support/ideck-mac
+mkdir -p "$RUNTIME_DIR" "$LOG_DIR" "$HOME/Library/LaunchAgents"
+cp "$SRC_DIR/server.py" "$SRC_DIR/index.html" "$SRC_DIR/trackpad.html" "$RUNTIME_DIR/"
+if [ -f "$SRC_DIR/allowlist.json" ] && [ ! -f "$RUNTIME_DIR/allowlist.json" ]; then
+  cp "$SRC_DIR/allowlist.json" "$RUNTIME_DIR/allowlist.json"
+fi
+
+# 2. Reuse PhoneBox LAN TLS certificate if available so Custom HTML embeds over HTTPS cleanly
 if [ -f "$PHONEBOX_PFX" ]; then
-  openssl pkcs12 -in "$PHONEBOX_PFX" -passin pass: -nodes -nokeys -out "$DIR/cert.pem"
-  openssl pkcs12 -in "$PHONEBOX_PFX" -passin pass: -nocerts -nodes -out "$DIR/key.pem"
-  chmod 600 "$DIR/key.pem"
+  openssl pkcs12 -in "$PHONEBOX_PFX" -passin pass: -nodes -nokeys -out "$RUNTIME_DIR/cert.pem"
+  openssl pkcs12 -in "$PHONEBOX_PFX" -passin pass: -nocerts -nodes -out "$RUNTIME_DIR/key.pem"
+  chmod 600 "$RUNTIME_DIR/key.pem"
   echo "    TLS cert    : exported from PhoneBox lan-cert.pfx"
 else
   echo "    TLS cert    : PhoneBox lan-cert.pfx not found (HTTPS disabled; HTTP still works on :$HTTP_PORT)"
 fi
 
-# 2. Register launchd LaunchAgent
-mkdir -p "$HOME/Library/LaunchAgents"
+# 3. Register launchd LaunchAgent
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -39,16 +48,16 @@ cat > "$PLIST" <<EOF
   <key>ProgramArguments</key>
   <array>
     <string>$PY_BIN</string>
-    <string>$DIR/server.py</string>
+    <string>$RUNTIME_DIR/server.py</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
   <true/>
   <key>StandardOutPath</key>
-  <string>$DIR/server.log</string>
+  <string>$LOG_DIR/ideck-mac.log</string>
   <key>StandardErrorPath</key>
-  <string>$DIR/server.err.log</string>
+  <string>$LOG_DIR/ideck-mac.err.log</string>
 </dict>
 </plist>
 EOF
