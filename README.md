@@ -151,4 +151,4 @@ chmod +x install.sh uninstall.sh
 
 ## 开源协议
 
-本项目采用 **[MIT-NC（MIT Non-Commercial License）](./LICENSE)** 协议开源：欢迎个人学习、日常使用、二次修改与非商业分享；未经授权禁止用于任何商业用途或变相收费分发。
+本项目采用 **[MITNC-1.0（MIT + NO CLAUDE License）](./LICENSE)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）：对所有普通开发者、研究者与组织均授予标准 MIT 许可权限（可自由使用、修改、分发），但明确排除 Anthropic / Claude 相关实体、爬虫及模型训练使用（详见 [LICENSE](./LICENSE)）。
