@@ -142,22 +142,32 @@
     @media (max-width: 520px) {
       .side { display: none; }
     }
-    body.embed { background: transparent; }
-    body.embed .app { padding: clamp(4px, 1vmin, 10px) clamp(6px, 1.5vmin, 14px); }
-    body.embed .topbar { height: clamp(28px, 5vmin, 38px); font-size: clamp(11px, 2vmin, 13px); border-bottom: 1px solid rgba(255,255,255,0.08); }
-    body.embed .title { font-size: clamp(12px, 2.2vmin, 15px); }
+    body.embed { background: transparent; padding: 0; }
+    body.embed .app {
+      padding: clamp(8px, 1.8vmin, 12px) clamp(10px, 2vmin, 14px);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    body.embed .app.urgent { border-color: rgba(245, 158, 11, 0.75); background: rgba(30, 25, 18, 0.88); }
+    body.embed .app.danger { border-color: rgba(239, 68, 68, 0.85); background: rgba(36, 16, 18, 0.92); }
+    body.embed .topbar { height: clamp(26px, 4.6vmin, 34px); font-size: clamp(11px, 2vmin, 13px); border-bottom: 1px solid rgba(255,255,255,0.07); }
+    body.embed .title { font-size: clamp(12px, 2.2vmin, 14px); }
     body.embed .badge { font-size: clamp(10px, 1.8vmin, 12px); padding: 1px 7px; }
     body.embed .clock { display: none; }
     body.embed .mini-btn { padding: 2px 8px; font-size: clamp(10px, 1.8vmin, 12px); }
-    body.embed .main { padding: 6px 0 2px 0; }
+    body.embed .main { padding: 8px 0 0 0; }
     body.embed .side { display: none; }
-    body.embed .card { padding: clamp(8px, 1.8vmin, 14px); border-radius: 12px; background: rgba(20, 25, 35, 0.72); border-color: rgba(255,255,255,0.08); }
-    body.embed .card.urgent { border-color: #f59e0b; background: rgba(30, 25, 18, 0.92); }
-    body.embed .card.danger { border-color: #ef4444; background: rgba(36, 16, 18, 0.95); }
+    body.embed .card,
+    body.embed .card.urgent,
+    body.embed .card.danger {
+      padding: 0; border-radius: 0; background: transparent; border: 0; box-shadow: none;
+    }
     body.embed .meta { margin-bottom: 5px; }
-    body.embed .summary { font-size: clamp(12px, 2.3vmin, 15px); margin-bottom: 5px; }
-    body.embed .codebox { font-size: clamp(11px, 2vmin, 14px); padding: clamp(6px, 1.4vmin, 10px) clamp(8px, 1.6vmin, 12px); margin-bottom: 8px; line-height: 1.4; }
-    body.embed .btn { height: clamp(32px, 6.5vmin, 44px); font-size: clamp(12px, 2.1vmin, 14px); border-radius: 9px; }
+    body.embed .summary { font-size: clamp(12px, 2.3vmin, 15px); margin-bottom: 6px; }
+    body.embed .codebox { font-size: clamp(11px, 2vmin, 14px); padding: clamp(7px, 1.5vmin, 10px) clamp(9px, 1.8vmin, 12px); margin-bottom: 8px; line-height: 1.4; border-radius: 10px; }
+    body.embed .btn { height: clamp(32px, 6.5vmin, 44px); font-size: clamp(12px, 2.1vmin, 14px); border-radius: 10px; }
     body.embed .idle-icon { font-size: clamp(22px, 4.5vmin, 32px); }
     body.embed .idle-title { font-size: clamp(13px, 2.5vmin, 17px); }
     body.embed .idle-sub { font-size: clamp(11px, 2vmin, 13px); }
@@ -208,6 +218,7 @@
       var selectedId = null;
       var renderedCardId = null;
       var latestPending = [];
+      var appRoot = document.querySelector('.app');
       var dot = document.getElementById('dot');
       var badge = document.getElementById('badge');
       var pager = document.getElementById('pager');
@@ -301,6 +312,7 @@
           if (renderedCardId !== current.id) {
             renderedCardId = current.id;
             mainCard.className = current.dangerous ? 'card danger' : 'card urgent';
+            if (appRoot) appRoot.className = current.dangerous ? 'app danger' : 'app urgent';
             var ctxParts = [];
             if (current.cwd) ctxParts.push(current.cwd);
             if (current.sessionLabel) ctxParts.push(current.sessionLabel);
@@ -353,6 +365,7 @@
           if (renderedCardId !== '__idle__') {
             renderedCardId = '__idle__';
             mainCard.className = 'card';
+            if (appRoot) appRoot.className = 'app';
             mainCard.innerHTML =
               '<div class="idle">' +
                 '<div class="idle-icon">✓</div>' +
