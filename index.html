@@ -22,18 +22,29 @@
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
       height: 40px; flex-shrink: 0; border-bottom: 1px solid #1f2633;
-      font-size: 13px; color: #9ca3af;
+      font-size: 13px; color: #9ca3af; gap: 8px;
     }
-    .topbar-left { display: flex; align-items: center; gap: 8px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .topbar-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; flex-shrink: 0; }
     .dot.off { background: #ef4444; box-shadow: none; }
-    .title { color: #f9fafb; font-weight: 600; font-size: 14px; }
+    .title { color: #f9fafb; font-weight: 600; font-size: 14px; white-space: nowrap; }
     .badge {
       padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      background: #1f2937; color: #9ca3af;
+      background: #1f2937; color: #9ca3af; white-space: nowrap;
     }
     .badge.active { background: #f59e0b; color: #111827; }
-    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .pager {
+      display: none; align-items: center; gap: 4px;
+      background: #161c28; border: 1px solid #2d3748; border-radius: 8px; padding: 1px 4px;
+    }
+    .pager.show { display: inline-flex; }
+    .pager-btn {
+      border: 0; background: transparent; color: #e5e7eb;
+      font-size: 14px; font-weight: 700; padding: 2px 6px; cursor: pointer;
+    }
+    .pager-btn:active { opacity: 0.6; }
+    .pager-txt { font-size: 11px; color: #cbd5e1; font-variant-numeric: tabular-nums; min-width: 28px; text-align: center; }
     .clock { font-variant-numeric: tabular-nums; color: #e5e7eb; font-weight: 600; }
     .mini-btn {
       border: 1px solid #374151; background: #161c28; color: #d1d5db;
@@ -50,21 +61,32 @@
       padding: 12px 14px;
     }
     .card.urgent { border-color: #f59e0b; box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35); }
+    .card.danger { border-color: #ef4444; box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.5); }
 
     .meta {
       display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 8px; flex-shrink: 0;
+      margin-bottom: 6px; flex-shrink: 0; gap: 8px;
     }
-    .meta-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .meta-left { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
     .tag {
-      padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; flex-shrink: 0;
+      padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; flex-shrink: 0;
     }
     .tag.antigravity { background: #1d4ed8; color: #eff6ff; }
     .tag.codex { background: #0f766e; color: #f0fdfa; }
-    .tool { font-size: 13px; color: #93c5fd; font-weight: 600; white-space: nowrap; }
-    .cwd { font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tag.danger-tag { background: #b91c1c; color: #fef2f2; }
+    .tool { font-size: 12px; color: #93c5fd; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+    .session-pill {
+      font-size: 11px; color: #cbd5e1; background: #1e293b;
+      padding: 1px 6px; border-radius: 5px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+    }
+    .countdown {
+      font-size: 12px; font-weight: 700; color: #fbbf24;
+      font-variant-numeric: tabular-nums; flex-shrink: 0;
+    }
+    .countdown.low { color: #f87171; }
     .summary {
-      font-size: 15px; font-weight: 600; color: #f9fafb; margin-bottom: 8px;
+      font-size: 14px; font-weight: 600; color: #f9fafb; margin-bottom: 6px;
       flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .codebox {
@@ -75,8 +97,9 @@
       font-size: 13px; line-height: 1.45; color: #e2e8f0;
       white-space: pre-wrap; word-break: break-all;
     }
+    .card.danger .codebox { border-color: rgba(239, 68, 68, 0.55); background: #160c0e; }
     .actions {
-      display: flex; gap: 10px; flex-shrink: 0;
+      display: flex; gap: 8px; flex-shrink: 0;
     }
     .btn {
       flex: 1; height: 46px; border: 0; border-radius: 11px;
@@ -112,6 +135,7 @@
     .idle-sub { font-size: 12px; color: #6b7280; }
 
     .pill-allow { color: #4ade80; font-weight: 600; }
+    .pill-always { color: #38bdf8; font-weight: 600; }
     .pill-deny { color: #f87171; font-weight: 600; }
     .pill-ask { color: #9ca3af; font-weight: 600; }
 
@@ -129,6 +153,7 @@
     body.embed .side { display: none; }
     body.embed .card { padding: clamp(8px, 1.8vmin, 14px); border-radius: 12px; background: rgba(20, 25, 35, 0.72); border-color: rgba(255,255,255,0.08); }
     body.embed .card.urgent { border-color: #f59e0b; background: rgba(30, 25, 18, 0.92); }
+    body.embed .card.danger { border-color: #ef4444; background: rgba(36, 16, 18, 0.95); }
     body.embed .meta { margin-bottom: 5px; }
     body.embed .summary { font-size: clamp(12px, 2.3vmin, 15px); margin-bottom: 5px; }
     body.embed .codebox { font-size: clamp(11px, 2vmin, 14px); padding: clamp(6px, 1.4vmin, 10px) clamp(8px, 1.6vmin, 12px); margin-bottom: 8px; line-height: 1.4; }
@@ -152,6 +177,11 @@
         <span id="badge" class="badge">0 待审批</span>
       </div>
       <div class="topbar-right">
+        <div id="pager" class="pager">
+          <button id="prevBtn" class="pager-btn" type="button" aria-label="上一条">‹</button>
+          <span id="pagerTxt" class="pager-txt">1/1</span>
+          <button id="nextBtn" class="pager-btn" type="button" aria-label="下一条">›</button>
+        </div>
         <button class="mini-btn" id="testBtn" type="button">发测试</button>
         <span id="clock" class="clock">--:--:--</span>
       </div>
@@ -176,9 +206,14 @@
   <script>
     (function () {
       var selectedId = null;
-      var lastPendingCount = 0;
+      var renderedCardId = null;
+      var latestPending = [];
       var dot = document.getElementById('dot');
       var badge = document.getElementById('badge');
+      var pager = document.getElementById('pager');
+      var pagerTxt = document.getElementById('pagerTxt');
+      var prevBtn = document.getElementById('prevBtn');
+      var nextBtn = document.getElementById('nextBtn');
       var clock = document.getElementById('clock');
       var mainCard = document.getElementById('mainCard');
       var sideTitle = document.getElementById('sideTitle');
@@ -199,6 +234,7 @@
           body: JSON.stringify({ id: id, decision: decision })
         }).then(function () {
           if (selectedId === id) selectedId = null;
+          renderedCardId = null;
           poll();
         }).catch(function () {});
       }
@@ -206,8 +242,24 @@
       window.__decide = decide;
       window.__select = function (id) {
         selectedId = id;
+        renderedCardId = null;
         poll();
       };
+
+      function stepPending(delta) {
+        if (latestPending.length <= 1) return;
+        var idx = 0;
+        for (var i = 0; i < latestPending.length; i++) {
+          if (latestPending[i].id === selectedId) { idx = i; break; }
+        }
+        var nextIdx = (idx + delta + latestPending.length) % latestPending.length;
+        selectedId = latestPending[nextIdx].id;
+        renderedCardId = null;
+        poll();
+      }
+
+      prevBtn.addEventListener('click', function () { stepPending(-1); });
+      nextBtn.addEventListener('click', function () { stepPending(1); });
 
       testBtn.addEventListener('click', function () {
         fetch('/api/test', { method: 'POST' }).then(function () { poll(); });
@@ -219,38 +271,70 @@
 
         var pending = data.pending || [];
         var history = data.history || [];
+        latestPending = pending;
 
         badge.textContent = pending.length + ' 待审批';
         badge.className = pending.length > 0 ? 'badge active' : 'badge';
 
         if (pending.length > 0) {
+          var currentIdx = 0;
           var current = null;
           for (var i = 0; i < pending.length; i++) {
-            if (pending[i].id === selectedId) { current = pending[i]; break; }
+            if (pending[i].id === selectedId) { current = pending[i]; currentIdx = i; break; }
           }
           if (!current) {
             current = pending[0];
+            currentIdx = 0;
             selectedId = current.id;
           }
 
-          mainCard.className = 'card urgent';
-          mainCard.innerHTML =
-            '<div class="meta">' +
-              '<div class="meta-left">' +
-                '<span class="tag ' + esc(current.source) + '">' + (current.source === 'antigravity' ? 'Antigravity' : 'Codex') + '</span>' +
-                '<span class="tool">' + esc(current.tool) + '</span>' +
-                (current.cwd ? '<span class="cwd">· ' + esc(current.cwd) + '</span>' : '') +
+          if (pending.length > 1) {
+            pager.className = 'pager show';
+            pagerTxt.textContent = (currentIdx + 1) + '/' + pending.length;
+          } else {
+            pager.className = 'pager';
+          }
+
+          var rem = typeof current.remainingSec === 'number' ? current.remainingSec : 90;
+
+          // Only rebuild card DOM when switching to a different request so codebox scroll position is preserved!
+          if (renderedCardId !== current.id) {
+            renderedCardId = current.id;
+            mainCard.className = current.dangerous ? 'card danger' : 'card urgent';
+            var ctxParts = [];
+            if (current.cwd) ctxParts.push(current.cwd);
+            if (current.sessionLabel) ctxParts.push(current.sessionLabel);
+            var ctxText = ctxParts.join(' · ');
+
+            var alwaysBtn = current.dangerous
+              ? ''
+              : '<button class="btn btn-always" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'always\')">始终放行</button>';
+
+            mainCard.innerHTML =
+              '<div class="meta">' +
+                '<div class="meta-left">' +
+                  '<span class="tag ' + esc(current.source) + '">' + (current.source === 'antigravity' ? 'Antigravity' : 'Codex') + '</span>' +
+                  (current.dangerous ? '<span class="tag danger-tag">高危</span>' : '') +
+                  '<span class="tool">' + esc(current.tool) + '</span>' +
+                  (ctxText ? '<span class="session-pill">' + esc(ctxText) + '</span>' : '') +
+                '</div>' +
+                '<span id="countdown" class="countdown' + (rem <= 15 ? ' low' : '') + '">' + rem + 's</span>' +
               '</div>' +
-              '<span class="cwd">' + esc(current.createdAt) + '</span>' +
-            '</div>' +
-            '<div class="summary">' + esc(current.summary) + '</div>' +
-            '<div class="codebox">' + esc(current.detail) + '</div>' +
-            '<div class="actions">' +
-              '<button class="btn btn-allow" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'allow\')">允许</button>' +
-              '<button class="btn btn-always" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'always\')">始终放行</button>' +
-              '<button class="btn btn-deny" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'deny\')">拒绝</button>' +
-              '<button class="btn btn-ask" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'ask\')">转电脑</button>' +
-            '</div>';
+              '<div class="summary">' + esc(current.summary) + '</div>' +
+              '<div class="codebox">' + esc(current.detail) + '</div>' +
+              '<div class="actions">' +
+                '<button class="btn btn-allow" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'allow\')">允许</button>' +
+                alwaysBtn +
+                '<button class="btn btn-deny" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'deny\')">拒绝</button>' +
+                '<button class="btn btn-ask" type="button" onclick="__decide(\'' + esc(current.id) + '\', \'ask\')">转电脑</button>' +
+              '</div>';
+          } else {
+            var cd = document.getElementById('countdown');
+            if (cd) {
+              cd.textContent = rem + 's';
+              cd.className = rem <= 15 ? 'countdown low' : 'countdown';
+            }
+          }
 
           sideTitle.textContent = '待审批队列 (' + pending.length + ')';
           var qHtml = '';
@@ -258,20 +342,24 @@
             var p = pending[j];
             qHtml +=
               '<div class="list-item' + (p.id === current.id ? ' selected' : '') + '" onclick="__select(\'' + esc(p.id) + '\')">' +
-                '<div class="list-item-top"><span>' + (p.source === 'antigravity' ? 'AGY' : 'Codex') + ' · ' + esc(p.tool) + '</span><span>' + esc(p.createdAt) + '</span></div>' +
-                '<div class="list-item-txt">' + esc(p.summary) + '</div>' +
+                '<div class="list-item-top"><span>' + (p.source === 'antigravity' ? 'AGY' : 'Codex') + (p.cwd ? ' · ' + esc(p.cwd) : '') + '</span><span>' + (typeof p.remainingSec === 'number' ? p.remainingSec + 's' : esc(p.createdAt)) + '</span></div>' +
+                '<div class="list-item-txt">' + esc(p.sessionLabel || p.summary) + '</div>' +
               '</div>';
           }
           sideList.innerHTML = qHtml;
         } else {
           selectedId = null;
-          mainCard.className = 'card';
-          mainCard.innerHTML =
-            '<div class="idle">' +
-              '<div class="idle-icon">✓</div>' +
-              '<div class="idle-title">全部已批阅</div>' +
-              '<div class="idle-sub">Antigravity / Codex 需要授权时会自动弹出在这里</div>' +
-            '</div>';
+          pager.className = 'pager';
+          if (renderedCardId !== '__idle__') {
+            renderedCardId = '__idle__';
+            mainCard.className = 'card';
+            mainCard.innerHTML =
+              '<div class="idle">' +
+                '<div class="idle-icon">✓</div>' +
+                '<div class="idle-title">全部已批阅</div>' +
+                '<div class="idle-sub">Antigravity / Codex 需要授权时会自动弹出在这里</div>' +
+              '</div>';
+          }
 
           sideTitle.textContent = '最近记录 (' + history.length + ')';
           if (history.length === 0) {
@@ -280,7 +368,11 @@
             var hHtml = '';
             for (var k = 0; k < history.length; k++) {
               var h = history[k];
-              var decLabel = h.decision === 'allow' ? '<span class="pill-allow">已允许</span>' : (h.decision === 'deny' ? '<span class="pill-deny">已拒绝</span>' : '<span class="pill-ask">转电脑</span>');
+              var decLabel = h.decision === 'allow'
+                ? '<span class="pill-allow">已允许</span>'
+                : (h.decision === 'always'
+                  ? '<span class="pill-always">始终放行</span>'
+                  : (h.decision === 'deny' ? '<span class="pill-deny">已拒绝</span>' : '<span class="pill-ask">转电脑</span>'));
               hHtml +=
                 '<div class="list-item">' +
                   '<div class="list-item-top"><span>' + (h.source === 'antigravity' ? 'AGY' : 'Codex') + ' · ' + decLabel + '</span><span>' + esc(h.resolvedAt || '') + '</span></div>' +
@@ -290,8 +382,6 @@
             sideList.innerHTML = hHtml;
           }
         }
-
-        lastPendingCount = pending.length;
       }
 
       function poll() {

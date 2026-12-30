@@ -8,6 +8,7 @@ import ctypes
 import json
 import os
 import ssl
+import sys
 import threading
 import time
 import uuid
@@ -144,7 +145,17 @@ class MacTrackpad:
                 self._post_key(49, CMD)    # Command + Space
 
 
-TRACKPAD = MacTrackpad()
+TRACKPAD = MacTrackpad() if sys.platform == "darwin" else None
+
+DANGEROUS_PATTERNS = (
+    "rm ", "rm\t", "sudo ", " --force", " -f ", "git push", "git reset --hard",
+    "chmod 777", "mkfs", "dd if=", "drop table", "drop database", "kill -9", "pkill -9",
+)
+
+
+def is_dangerous_command(detail):
+    low = " " + str(detail or "").lower() + " "
+    return any(pat in low for pat in DANGEROUS_PATTERNS)
 
 
 def load_allowlist():
@@ -225,7 +236,7 @@ class ApprovalState:
                 return False
             if decision == "always":
                 rk = item.get("ruleKey")
-                if rk:
+                if rk and not item.get("dangerous"):
                     self.allowlist.add(rk)
                     save_allowlist(self.allowlist)
                 actual = "allow"
@@ -255,7 +266,11 @@ class ApprovalState:
     def snapshot(self):
         with self.lock:
             now = time.time()
-            pending_list = sorted(self.pending.values(), key=lambda x: x["createdTs"])
+            pending_list = []
+            for x in sorted(self.pending.values(), key=lambda i: i["createdTs"]):
+                copy_item = dict(x)
+                copy_item["remainingSec"] = max(0, int(round(x.get("expiresTs", now) - now)))
+                pending_list.append(copy_item)
             return {
                 "online": (now - self.last_client_seen) <= CLIENT_ACTIVE_WINDOW_SEC,
                 "serverTime": datetime.now().strftime("%H:%M:%S"),
@@ -314,6 +329,19 @@ def build_display_item(req_id, source, payload):
     if len(detail) > 1500:
         detail = detail[:1500] + "\n... (已截断)"
 
+    session_label = ""
+    if isinstance(payload, dict):
+        raw_input = str(payload.get("lastUserInput") or payload.get("session_title") or payload.get("title") or "").strip()
+        raw_input = " ".join(raw_input.split())
+        if raw_input:
+            session_label = raw_input[:24] + ("…" if len(raw_input) > 24 else "")
+        else:
+            conv_id = str(payload.get("conversationId") or payload.get("session_id") or "").strip()
+            if conv_id:
+                session_label = "#" + conv_id[:6]
+
+    now_ts = time.time()
+    dangerous = is_dangerous_command(detail)
     return {
         "id": req_id,
         "source": source,
@@ -321,9 +349,12 @@ def build_display_item(req_id, source, payload):
         "summary": summary or tool_name,
         "detail": detail or "(无附加参数)",
         "ruleKey": extract_rule_key(source, tool_name, detail),
+        "sessionLabel": session_label,
+        "dangerous": dangerous,
         "cwd": os.path.basename(cwd.rstrip("/")) if cwd else "",
         "createdAt": datetime.now().strftime("%H:%M:%S"),
-        "createdTs": time.time(),
+        "createdTs": now_ts,
+        "expiresTs": now_ts + DECISION_TIMEOUT_SEC,
     }
 
 
@@ -419,7 +450,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/trackpad/status":
-            self._send_json({"trusted": TRACKPAD.is_trusted()})
+            self._send_json({"trusted": TRACKPAD.is_trusted() if TRACKPAD else False, "supported": TRACKPAD is not None})
             return
 
         if parsed.path == "/api/state":
@@ -445,9 +476,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(format_hook_response(source, "allow"))
                 return
 
-            # Auto-allow previously saved "Always Allow" rules
+            # Auto-allow previously saved "Always Allow" rules (never bypass dangerous commands)
             preview = build_display_item("check", source, payload)
-            if STATE.is_allowed(preview.get("ruleKey")):
+            if not preview.get("dangerous") and STATE.is_allowed(preview.get("ruleKey")):
                 self._send_json(format_hook_response(source, "allow"))
                 return
 
@@ -463,6 +494,9 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/trackpad":
+            if TRACKPAD is None:
+                self._send_json({"error": "trackpad is macOS only"}, HTTPStatus.NOT_IMPLEMENTED)
+                return
             body = self._read_json()
             op = str(body.get("op") or "")
             dx = float(body.get("dx") or 0.0)
