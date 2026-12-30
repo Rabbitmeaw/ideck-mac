@@ -41,9 +41,9 @@
 | :---: | :---: |
 | <img src="./assets/home-landscape.jpg" alt="Home 横屏效果" width="420" /> | <img src="./assets/ai-approval-live.jpg" alt="AI 审批拦截实机效果" width="420" /> |
 
-| Home 竖屏（居中时钟） | AI 竖屏（双环 + 审批台） | Shortcuts（3×4 原生图标） | Trackpad（多点触控板） |
+| Home 竖屏 | AI 竖屏 | Shortcuts 3×4 | Mac 触控板 |
 | :---: | :---: | :---: | :---: |
-| <img src="./assets/home-portrait.jpg" alt="Home 竖屏效果" width="190" /> | <img src="./assets/ai-portrait.jpg" alt="AI 竖屏效果" width="190" /> | <img src="./assets/shortcuts-icons.jpg" alt="Shortcuts 原生图标效果" width="190" /> | <img src="./assets/trackpad-portrait.jpg" alt="Mac 触控板效果" width="190" /> |
+| <img src="./assets/home-portrait.jpg" alt="Home 竖屏效果" width="170" /> | <img src="./assets/ai-portrait.jpg" alt="AI 竖屏效果" width="170" /> | <img src="./assets/shortcuts-icons.jpg" alt="Shortcuts 原生图标效果" width="170" /> | <img src="./assets/trackpad-portrait.jpg" alt="Mac 触控板效果" width="170" /> |
 
 ### 1. 额度 + 审批台 + 活跃会话同屏整合（横竖屏双布局）
 推荐将 PhoneBox 精简为 **4 个核心页卡**（`Home` / `AI` / `Shortcuts` / `Trackpad`），并开启 `display.orientation: "auto"` 跟随手机自动旋转：
